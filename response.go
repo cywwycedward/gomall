@@ -12,8 +12,8 @@ func writeJSON(
 	status int,
 	data any,
 ) {
-	w.WriteHeader(status)
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(data); err != nil {
 		log.Printf("failed to encode response: %v", err)
 	}
