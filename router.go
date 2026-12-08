@@ -2,11 +2,20 @@ package main
 
 import (
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
-func newRouter() *http.ServeMux {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", healthHandler)
-	mux.HandleFunc("GET /products/{id}", productHandler)
-	return mux
+func newRouter(findProduct productFinder) *gin.Engine {
+	router := gin.Default()
+	router.GET("/health", healthHandler)
+	router.GET("/products/:id", productHandler(findProduct))
+	router.POST("/users/validate", validateRegisterHandler)
+	return router
+}
+
+func healthHandler(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{
+		"status": "running",
+	})
 }
