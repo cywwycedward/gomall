@@ -6,11 +6,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func newRouter(findProduct productFinder) *gin.Engine {
+func newRouter(findProduct productFinder, create userCreator) *gin.Engine {
 	router := gin.Default()
 	router.GET("/health", healthHandler)
 	router.GET("/products/:id", productHandler(findProduct))
 	router.POST("/users/validate", validateRegisterHandler)
+	router.POST("/users/register", registerHandler(create))
 	return router
 }
 
