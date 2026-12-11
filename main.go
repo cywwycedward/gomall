@@ -2,11 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"gomall/internal/auth"
+	"gomall/internal/httpapi"
+	"gomall/internal/mysqlstore"
+	"gomall/internal/user"
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -34,14 +40,29 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("open ORM: %w", err)
 	}
+	secret, err := hex.DecodeString(
+		os.Getenv("GOMALL_JWT_SECRET"),
+	)
+	if err != nil {
+		return errors.New("invalid JWT secret encoding")
+	}
+	tokens, err := auth.NewTokenManager(
+		secret,
+		30*time.Minute,
+	)
+	if err != nil {
+		return fmt.Errorf("initialize JWT: %w", err)
+	}
+	userRepo := mysqlstore.NewUserRepository(db)
+	userService := user.NewService(userRepo, tokens)
+	userHandler := httpapi.NewUserHandler(userService)
 
 	router := newRouter(
 		func(ctx context.Context, id int) (Product, error) {
 			return findProductByID(ctx, sqlDB, id)
 		},
-		func(ctx context.Context, user *User) error {
-			return createUser(ctx, db, user)
-		},
+		userHandler,
+		tokens,
 	)
 
 	log.Println("Server starting on :8090")
