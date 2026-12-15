@@ -10,24 +10,32 @@ import (
 )
 
 func newRouter(
-	findProduct productFinder,
+	products *httpapi.ProductHandler,
 	users *httpapi.UserHandler,
 	tokens *auth.TokenManager,
+	requireAdmin gin.HandlerFunc,
 ) *gin.Engine {
 	router := gin.Default()
 
 	router.GET("/health", healthHandler)
-	router.GET("/products/:id", productHandler(findProduct))
 
-	group := router.Group("/users")
-	group.POST("/validate", users.Validate)
-	group.POST("/register", users.Register)
-	group.POST("/login", users.Login)
+	userGroup := router.Group("/users")
+	userGroup.POST("/validate", users.Validate)
+	userGroup.POST("/register", users.Register)
+	userGroup.POST("/login", users.Login)
+	userGroup.GET("/me", httpapi.RequireAuth(tokens), users.Me)
 
-	group.GET("/me",
+	router.GET("/products/:id", products.Get)
+
+	productAdmin := router.Group(
+		"/products",
 		httpapi.RequireAuth(tokens),
-		users.Me,
+		requireAdmin,
 	)
+
+	productAdmin.POST("", products.Create)
+	productAdmin.PUT("/:id", products.Update)
+	productAdmin.DELETE("/:id", products.Delete)
 
 	return router
 }

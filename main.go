@@ -1,17 +1,18 @@
 package main
 
 import (
-	"context"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"gomall/internal/auth"
 	"gomall/internal/httpapi"
 	"gomall/internal/mysqlstore"
+	"gomall/internal/product"
 	"gomall/internal/user"
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -53,16 +54,29 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("initialize JWT: %w", err)
 	}
+	var adminID int64
+
+	if raw := os.Getenv("GOMALL_PRODUCT_ADMIN_ID"); raw != "" {
+		id, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || id <= 0 {
+			return errors.New("invalid product admin ID")
+		}
+
+		adminID = id
+	}
 	userRepo := mysqlstore.NewUserRepository(db)
 	userService := user.NewService(userRepo, tokens)
 	userHandler := httpapi.NewUserHandler(userService)
 
+	productRepo := mysqlstore.NewProductRepository(db)
+	productService := product.NewService(productRepo)
+	productHandler := httpapi.NewProductHandler(productService)
+
 	router := newRouter(
-		func(ctx context.Context, id int) (Product, error) {
-			return findProductByID(ctx, sqlDB, id)
-		},
+		productHandler,
 		userHandler,
 		tokens,
+		httpapi.RequireProductAdmin(adminID, userService),
 	)
 
 	log.Println("Server starting on :8090")

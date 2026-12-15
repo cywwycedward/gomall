@@ -109,9 +109,10 @@ func TestRequireAuth(t *testing.T) {
 	}
 
 	router := gin.New()
-
+	calls := 0
 	router.GET("/protected", RequireAuth(tokens),
 		func(c *gin.Context) {
+			calls++
 			id, ok := currentUserID(c)
 			if !ok {
 				c.Status(http.StatusInternalServerError)
@@ -123,6 +124,7 @@ func TestRequireAuth(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			calls = 0
 			req := httptest.NewRequest(
 				http.MethodGet,
 				"/protected",
@@ -145,6 +147,18 @@ func TestRequireAuth(t *testing.T) {
 			require.JSONEq(
 				t, tt.wantBody, recorder.Body.String(),
 			)
+			if tt.wantStatus == http.StatusOK {
+				require.Equal(t, 1, calls)
+			} else {
+				require.Zero(t, calls)
+
+				require.Equal(
+					t,
+					"Bearer",
+					recorder.Result().Header.Get("WWW-Authenticate"),
+				)
+			}
+
 		})
 	}
 }
