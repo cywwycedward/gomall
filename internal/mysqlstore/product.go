@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -18,6 +19,45 @@ var _ product.Repository = (*ProductRepository)(nil)
 
 func NewProductRepository(db *gorm.DB) *ProductRepository {
 	return &ProductRepository{db: db}
+}
+
+func containsPattern(keyword string) string {
+	escaped := strings.NewReplacer(
+		"!", "!!",
+		"%", "!%",
+		"_", "!_",
+	).Replace(keyword)
+
+	return "%" + escaped + "%"
+}
+
+func (r *ProductRepository) filteredQuery(
+	ctx context.Context,
+	opts product.ListOptions,
+) *gorm.DB {
+	query := r.db.WithContext(ctx).
+		Model(&product.Product{})
+
+	if opts.Keyword != "" {
+		query = query.Where(
+			"name LIKE ? ESCAPE '!'",
+			containsPattern(opts.Keyword),
+		)
+	}
+
+	if opts.MinPrice != nil {
+		query = query.Where(
+			"price >= ?", *opts.MinPrice,
+		)
+	}
+
+	if opts.MaxPrice != nil {
+		query = query.Where(
+			"price <= ?", *opts.MaxPrice,
+		)
+	}
+
+	return query
 }
 
 func (r *ProductRepository) Create(
@@ -98,4 +138,49 @@ func (r *ProductRepository) Delete(
 	}
 
 	return nil
+}
+
+func (r *ProductRepository) List(
+	ctx context.Context,
+	opts product.ListOptions,
+) (product.ListResult, error) {
+	var order string
+
+	switch opts.Sort {
+	case product.SortIDDesc:
+		order = "id DESC"
+
+	case product.SortPriceAsc:
+		order = "price ASC, id ASC"
+
+	case product.SortPriceDesc:
+		order = "price DESC, id DESC"
+
+	default:
+		return product.ListResult{}, product.ErrInvalidInput
+	}
+
+	var total int64
+
+	if err := r.filteredQuery(ctx, opts).
+		Count(&total).Error; err != nil {
+		return product.ListResult{},
+			fmt.Errorf("count products: %w", err)
+	}
+
+	var items []product.Product
+
+	if err := r.filteredQuery(ctx, opts).
+		Order(order).
+		Limit(opts.PageSize).
+		Offset(opts.Offset()).
+		Find(&items).Error; err != nil {
+		return product.ListResult{},
+			fmt.Errorf("list products: %w", err)
+	}
+
+	return product.ListResult{
+		Items: items,
+		Total: total,
+	}, nil
 }

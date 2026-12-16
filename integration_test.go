@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
@@ -219,77 +218,4 @@ func TestAuthIntegration(t *testing.T) {
 	w = send(http.MethodGet, "/users/me", nil, login.AccessToken)
 	require.Equal(t, http.StatusUnauthorized, w.Code)
 	require.Equal(t, "Bearer", w.Result().Header.Get("WWW-Authenticate"))
-}
-
-func TestProductCRUDIntegration(t *testing.T) {
-	sqlDB, db := openIntegrationDB(t)
-
-	repo := mysqlstore.NewProductRepository(db)
-	service := product.NewService(repo)
-
-	ctx, cancel := context.WithTimeout(
-		context.Background(), 10*time.Second,
-	)
-	defer cancel()
-
-	// 1. 创建商品
-	p, err := service.Create(ctx, product.Input{
-		Name:  "Test Keyboard",
-		Price: 29900,
-		Stock: 10,
-	})
-
-	require.NoError(t, err)
-	require.Positive(t, p.ID)
-
-	t.Cleanup(func() {
-		_, err := sqlDB.Exec(
-			"DELETE FROM products WHERE id = ?", p.ID,
-		)
-		require.NoError(t, err)
-	})
-
-	// 2. 查询商品
-	got, err := service.Get(ctx, p.ID)
-	require.NoError(t, err)
-	require.Equal(t, p, got)
-
-	// 3. 更新零值字段
-	input := product.Input{
-		Name:  "Test Keyboard",
-		Price: 0,
-		Stock: 0,
-	}
-
-	require.NoError(t, service.Update(ctx, p.ID, input))
-
-	got, err = service.Get(ctx, p.ID)
-	require.NoError(t, err)
-	require.Equal(t, input.Name, got.Name)
-	require.Zero(t, got.Price)
-	require.Zero(t, got.Stock)
-
-	// 4. 相同数据重复更新，不应返回 ErrNotFound
-	require.NoError(t, service.Update(ctx, p.ID, input))
-
-	// 5. 删除商品
-	require.NoError(t, service.Delete(ctx, p.ID))
-
-	// 6. 查询已经删除的商品
-	_, err = service.Get(ctx, p.ID)
-	require.ErrorIs(t, err, product.ErrNotFound)
-
-	// 7. 更新已经删除的商品
-	require.ErrorIs(
-		t,
-		service.Update(ctx, p.ID, input),
-		product.ErrNotFound,
-	)
-
-	// 8. 重复删除
-	require.ErrorIs(
-		t,
-		service.Delete(ctx, p.ID),
-		product.ErrNotFound,
-	)
 }

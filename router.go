@@ -26,6 +26,7 @@ func newRouter(
 	userGroup.GET("/me", httpapi.RequireAuth(tokens), users.Me)
 
 	router.GET("/products/:id", products.Get)
+	router.GET("/products", products.List)
 
 	productAdmin := router.Group(
 		"/products",
