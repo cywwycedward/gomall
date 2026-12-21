@@ -12,6 +12,7 @@ import (
 func newRouter(
 	products *httpapi.ProductHandler,
 	users *httpapi.UserHandler,
+	orders *httpapi.OrderHandler,
 	tokens *auth.TokenManager,
 	requireAdmin gin.HandlerFunc,
 ) *gin.Engine {
@@ -37,6 +38,12 @@ func newRouter(
 	productAdmin.POST("", products.Create)
 	productAdmin.PUT("/:id", products.Update)
 	productAdmin.DELETE("/:id", products.Delete)
+
+	router.POST(
+		"/orders",
+		httpapi.RequireAuth(tokens),
+		orders.Create,
+	)
 
 	return router
 }

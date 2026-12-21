@@ -25,6 +25,7 @@ import (
 	"gomall/internal/auth"
 	"gomall/internal/httpapi"
 	"gomall/internal/mysqlstore"
+	"gomall/internal/order"
 	"gomall/internal/product"
 	"gomall/internal/user"
 )
@@ -74,7 +75,11 @@ func TestAuthIntegration(t *testing.T) {
 
 	productRepo := mysqlstore.NewProductRepository(db)
 	productService := product.NewService(productRepo)
-	productHandler := httpapi.NewProductHandler(productService)
+	products := httpapi.NewProductHandler(productService)
+
+	orderRepo := mysqlstore.NewOrderRepository(db)
+	orderService := order.NewService(orderRepo)
+	orders := httpapi.NewOrderHandler(orderService)
 
 	var adminID int64
 
@@ -84,8 +89,9 @@ func TestAuthIntegration(t *testing.T) {
 		adminID = id
 	}
 	router := newRouter(
-		productHandler,
+		products,
 		users,
+		orders,
 		tokens,
 		httpapi.RequireProductAdmin(adminID, service),
 	)

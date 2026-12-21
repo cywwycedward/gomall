@@ -7,6 +7,7 @@ import (
 	"gomall/internal/auth"
 	"gomall/internal/httpapi"
 	"gomall/internal/mysqlstore"
+	"gomall/internal/order"
 	"gomall/internal/product"
 	"gomall/internal/user"
 	"log"
@@ -72,9 +73,16 @@ func run() error {
 	productService := product.NewService(productRepo)
 	productHandler := httpapi.NewProductHandler(productService)
 
+	orderRepo := mysqlstore.NewOrderRepository(db)
+
+	orderService := order.NewService(orderRepo)
+
+	orderHandler := httpapi.NewOrderHandler(orderService)
+
 	router := newRouter(
 		productHandler,
 		userHandler,
+		orderHandler,
 		tokens,
 		httpapi.RequireProductAdmin(adminID, userService),
 	)

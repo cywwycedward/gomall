@@ -1,9 +1,6 @@
 package user
 
-import (
-	"errors"
-	"time"
-)
+import "time"
 
 type User struct {
 	ID           int64  `gorm:"primaryKey"`
@@ -16,10 +13,3 @@ type User struct {
 func (User) TableName() string {
 	return "users"
 }
-
-var (
-	ErrUsernameExists     = errors.New("username already exists")
-	ErrNotFound           = errors.New("user not found")
-	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrInvalidInput       = errors.New("invalid input")
-)

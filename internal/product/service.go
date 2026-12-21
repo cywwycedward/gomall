@@ -6,25 +6,18 @@ import (
 	"unicode/utf8"
 )
 
-type Repository interface {
-	Create(ctx context.Context, p *Product) error
+const (
+	SortIDDesc    SortOrder = "id_desc"
+	SortPriceAsc  SortOrder = "price_asc"
+	SortPriceDesc SortOrder = "price_desc"
+)
 
-	// FindByID returns an error matching ErrNotFound
-	// when the product does not exist.
-	FindByID(ctx context.Context, id int64) (Product, error)
-
-	// Update replaces editable fields of an existing product.
-	// It returns an error matching ErrNotFound when absent.
-	Update(ctx context.Context, id int64, input Input) error
-
-	// Delete removes an existing product.
-	// It returns an error matching ErrNotFound when absent.
-	Delete(ctx context.Context, id int64) error
-
-	// List returns a page and the total number of matching products.
-	// An empty result is not an error.
-	List(ctx context.Context, opts ListOptions) (ListResult, error)
-}
+const (
+	DefaultPage     = 1
+	DefaultPageSize = 20
+	MaxPage         = 10000
+	MaxPageSize     = 100
+)
 
 func validateListOptions(opts ListOptions) error {
 	if opts.Page < 1 || opts.Page > MaxPage {
@@ -60,21 +53,6 @@ func validateListOptions(opts ListOptions) error {
 	}
 
 	return nil
-}
-
-// List returns products matching the given options.
-// Invalid options return an error matching ErrInvalidInput.
-func (s *Service) List(
-	ctx context.Context,
-	opts ListOptions,
-) (ListResult, error) {
-	opts.Keyword = strings.TrimSpace(opts.Keyword)
-
-	if err := validateListOptions(opts); err != nil {
-		return ListResult{}, err
-	}
-
-	return s.repo.List(ctx, opts)
 }
 
 type Service struct {
@@ -161,4 +139,19 @@ func (s *Service) Delete(
 	}
 
 	return s.repo.Delete(ctx, id)
+}
+
+// List returns products matching the given options.
+// Invalid options return an error matching ErrInvalidInput.
+func (s *Service) List(
+	ctx context.Context,
+	opts ListOptions,
+) (ListResult, error) {
+	opts.Keyword = strings.TrimSpace(opts.Keyword)
+
+	if err := validateListOptions(opts); err != nil {
+		return ListResult{}, err
+	}
+
+	return s.repo.List(ctx, opts)
 }
