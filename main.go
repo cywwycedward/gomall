@@ -74,9 +74,7 @@ func run() error {
 	productHandler := httpapi.NewProductHandler(productService)
 
 	orderRepo := mysqlstore.NewOrderRepository(db)
-
 	orderService := order.NewService(orderRepo)
-
 	orderHandler := httpapi.NewOrderHandler(orderService)
 
 	router := newRouter(
