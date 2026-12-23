@@ -16,7 +16,8 @@ type Order struct {
 	Status      Status
 	TotalAmount int64
 	CreatedAt   time.Time
-	Items       []Item `gorm:"-"`
+	// 声明一对多关联，GORM Preload("Items") 依赖 foreignKey 匹配外键
+	Items []Item `gorm:"foreignKey:OrderID" json:"items"`
 }
 
 type Item struct {

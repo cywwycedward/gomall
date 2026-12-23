@@ -104,7 +104,6 @@ func (r *ProductRepository) Update(
 		Updates(product.Product{
 			Name:  input.Name,
 			Price: input.Price,
-			Stock: input.Stock,
 		})
 
 	if result.Error != nil {

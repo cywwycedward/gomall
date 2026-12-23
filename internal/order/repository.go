@@ -12,7 +12,8 @@ var (
 		"product unavailable or insufficient stock",
 	)
 
-	ErrUserNotFound = errors.New("user not found")
+	ErrUserNotFound  = errors.New("user not found")
+	ErrInvalidStatus = errors.New("invalid order status")
 )
 
 type Repository interface {
